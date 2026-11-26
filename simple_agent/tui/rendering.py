@@ -4,6 +4,8 @@ import re
 
 from prompt_toolkit.utils import get_cwidth
 
+from .pets import DEFAULT_PET, PET_GAP, pet_rows, pet_width
+
 
 APP_NAME = "Simple Agent"
 TOOL_RESULT_LINES = 3
@@ -115,8 +117,18 @@ def header_cell(
     color: bool = True,
     *,
     true_color: bool = False,
+    pet: str = DEFAULT_PET,
 ) -> list[str]:
-    """Render the session box shown at startup."""
+    """Render the session box shown at startup, with the pet beside it when it fits."""
+    art_width = pet_width(pet)
+    side_width = art_width + PET_GAP
+    if width - side_width >= 40:
+        box = session_box(model, endpoint, directory, app_version, width - side_width, color)
+        art = pet_rows(pet, color, true_color=true_color)
+        height = max(len(box), len(art))
+        art += [" " * art_width] * (height - len(art))
+        box += [""] * (height - len(box))
+        return [(pet_line + " " * PET_GAP + line).rstrip() for pet_line, line in zip(art, box)]
     return session_box(model, endpoint, directory, app_version, width, color)
 
 
