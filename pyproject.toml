@@ -19,6 +19,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["simple_agent*"]
 
+[tool.setuptools.package-data]
+simple_agent = ["data/pets/*.toml"]
+
 [tool.ruff]
 line-length = 108
 target-version = "py312"

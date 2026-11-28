@@ -29,14 +29,15 @@ from prompt_toolkit.layout.processors import AfterInput, ConditionalProcessor
 from prompt_toolkit.mouse_events import MouseEvent, MouseEventType
 from prompt_toolkit.output import Output
 from prompt_toolkit.styles import Style
+from prompt_toolkit.utils import get_cwidth
 
 from ..conversation import Conversation, InvocationError
 from ..preferences import PET_NAMES, UserPreferences
 from .clipboard import copy_text
 from .commands import COMMANDS, command_output, matching_commands, parse_slash_command, reasoning_command
 from .history import TranscriptControl
-from .pets import PETS, pet_rows, pet_width
-from .rendering import BOLD, BOLD_CYAN, DIM, format_elapsed, format_tokens, sgr, shimmer
+from .pets import PET_FRAME_INTERVAL, PETS, pet_frame, pet_rows, pet_width
+from .rendering import BOLD, BOLD_CYAN, DIM, format_elapsed, format_tokens, header_pet_fits, sgr, shimmer
 from .session import header_context, session_info
 from .terminal import use_color
 from .transcript import ReasoningBlock, Transcript
@@ -114,8 +115,17 @@ class AgentTui:
         self.color = use_color() if color is None else color
         self.preferences = preferences
         self.pet = preferences.pet()
+        self._pet_animations_enabled = preferences.pet_animations_enabled()
+        self._pet_animation_task: asyncio.Task[None] | None = None
         self.mouse_scroll_speed = preferences.scroll_speed()
         self._scroll_remainder = 0.0
+        self._header_frame = 0
+        self._header_frames: dict[int, list[str]] = {}
+        self._header_info: dict[str, str | None] = {}
+        self._header_started = 0.0
+        self._picker_frame = 0
+        self._picker_started = 0.0
+        self._picker_art_fits = False
         self._header_len = 0
         self._header_width = 0
         self._reasoning_anchor: int | None = None
@@ -305,6 +315,7 @@ class AgentTui:
     def _open_pet_picker(self) -> None:
         self._clear_selection()
         self._pet_picker_index = PET_NAMES.index(self.pet)
+        self._reset_picker_animation()
         self.app.layout.focus(self._picker_window)
         self.app.invalidate()
 
@@ -317,7 +328,30 @@ class AgentTui:
         if self._pet_picker_index is None:
             return
         self._pet_picker_index = (self._pet_picker_index + delta) % len(PET_NAMES)
+        self._reset_picker_animation()
         self.app.invalidate()
+
+    def _reset_picker_animation(self) -> None:
+        self._picker_frame = 0
+        self._picker_started = time.monotonic()
+
+    def _toggle_pet_animations(self) -> None:
+        enabled = not self._pet_animations_enabled
+        try:
+            self.preferences.set_pet_animations(enabled)
+        except OSError as error:
+            self.transcript.error(f"Could not save pet animation preference: {error}")
+            return
+
+        self._pet_animations_enabled = enabled
+        if enabled:
+            self._start_pet_animation()
+        else:
+            if self._pet_animation_task is not None:
+                self._pet_animation_task.cancel()
+                self._pet_animation_task = None
+            self._header_frame = self._picker_frame = 0
+            self._refresh_header()
 
     def _select_pet(self, name: str) -> None:
         try:
@@ -328,6 +362,8 @@ class AgentTui:
         except OSError as error:
             self.transcript.error(f"Could not save pet preference: {error}")
             return
+        self._header_frame = 0
+        self._header_started = time.monotonic()
         self.pet = canonical
         self._refresh_header()
         self.transcript.info(f"Selected pet: {canonical}.")
@@ -362,18 +398,24 @@ class AgentTui:
         self._refresh_header()
         self.transcript.info("Agent settings saved.")
 
+    def _header_rows(self) -> list[str]:
+        if self._header_frame not in self._header_frames:
+            self._header_frames[self._header_frame] = self.transcript.header_rows(
+                self._header_width, pet=self.pet, pet_frame=self._header_frame, **self._header_info,
+            )
+        return self._header_frames[self._header_frame]
+
     def _refresh_header(self, width: int | None = None, *, invalidate: bool = True) -> None:
         if self._header_len <= 0 or len(self._history.rows) < self._header_len:
             return
-        target_width = self._width() if width is None else width
-        rows = self.transcript.header_rows(
-            target_width, pet=self.pet, **session_info(self.conversation.details(), self._header_context),
-        )
+        self._header_width = self._width() if width is None else width
+        self._header_info = session_info(self.conversation.details(), self._header_context)
+        self._header_frames.clear()
+        rows = self._header_rows()
         self._history.rows[: self._header_len] = rows
         if self._reasoning_anchor is not None:
             self._reasoning_anchor += len(rows) - self._header_len
         self._header_len = len(rows)
-        self._header_width = target_width
         if invalidate:
             self.app.invalidate()
 
@@ -563,16 +605,19 @@ class AgentTui:
         description = PETS[selected_name].description
         desc_line = "  " + sgr(description, DIM, self.color)
 
-        art = pet_rows(selected_name, self.color, true_color=self.transcript.true_color)
-        col_width = max(len(plain) for plain, _ in left) + 4
-        if self._width() < col_width + pet_width(selected_name):
+        col_width = max(get_cwidth(plain) for plain, _ in left) + 4
+        self._picker_art_fits = self._width() >= col_width + pet_width(selected_name)
+        if not self._picker_art_fits:
             return [styled for _, styled in left] + ["", desc_line]
+        art = pet_rows(
+            selected_name, self.color, true_color=self.transcript.true_color, frame=self._picker_frame,
+        )
         height = max(len(left), len(art))
         left += [("", "")] * (height - len(left))
         top_pad = (height - len(art)) // 2
         art = [""] * top_pad + art + [""] * (height - len(art) - top_pad)
         rows = [
-            (styled + " " * (col_width - len(plain)) + art_line).rstrip()
+            (styled + " " * (col_width - get_cwidth(plain)) + art_line).rstrip()
             for (plain, styled), art_line in zip(left, art, strict=False)
         ]
         rows.extend(["", desc_line])
@@ -589,7 +634,8 @@ class AgentTui:
         elif self._editing_settings:
             hints = ["tab switch field", "⌃S save", "esc cancel"]
         elif self._pet_picker_index is not None:
-            hints = ["↑/↓ choose", "⏎ select", "esc cancel"]
+            state = "on" if self._pet_animations_enabled else "off"
+            hints = ["↑/↓ choose", "⏎ select", f"a toggle animation ({state})", "esc cancel"]
         elif self.running:
             hints = ["drag select", "esc interrupt", "⌃T transcript", "⌃C interrupt"]
         elif matching_commands(self.buffer.text):
@@ -806,6 +852,10 @@ class AgentTui:
         def picker_next(event):
             self._move_pet_picker(1)
 
+        @bindings.add("a", filter=in_picker)
+        def picker_toggle_animation(event):
+            self._toggle_pet_animations()
+
         @bindings.add("enter", filter=in_picker)
         def picker_select(event):
             index = self._pet_picker_index
@@ -944,17 +994,56 @@ class AgentTui:
             self.app.invalidate()
             await asyncio.sleep(FRAME_INTERVAL)
 
+    def _start_pet_animation(self) -> None:
+        self._header_started = time.monotonic()
+        self._reset_picker_animation()
+        self._pet_animation_task = self.app.create_background_task(self._animate_pets())
+
+    async def _animate_pets(self) -> None:
+        while True:
+            await asyncio.sleep(PET_FRAME_INTERVAL)
+            now = time.monotonic()
+            changed = False
+            info = self._history_window.render_info
+            if (
+                info is not None
+                and info.visible_line_to_row_col
+                and info.first_visible_line() < self._header_len
+                and header_pet_fits(self._header_width, self.pet)
+                and not self._history.selecting
+            ):
+                frame = pet_frame(now - self._header_started, pet=self.pet)
+                if self._header_frame != frame:
+                    self._header_frame = frame
+                    self._history.rows[: self._header_len] = self._header_rows()
+                    changed = True
+            if self._pet_picker_index is not None and not self._in_pager and self._picker_art_fits:
+                preview = PET_NAMES[self._pet_picker_index]
+                frame = pet_frame(now - self._picker_started, pet=preview)
+                if self._picker_frame != frame:
+                    self._picker_frame = frame
+                    changed = True
+            if changed:
+                self.app.invalidate()
+
     # Entry points
 
     def _header(self) -> None:
-        start = len(self._history.rows)
         self._header_width = self._width()
-        info = session_info(self.conversation.details(), self._header_context)
-        self.transcript.header(pet=self.pet, **info)
-        self._header_len = len(self._history.rows) - start
+        self._header_info = session_info(self.conversation.details(), self._header_context)
+        self._header_frames.clear()
+        rows = self._header_rows()
+        self._header_len = len(rows)
+        self._emit(rows)
 
     async def run_async(self) -> None:
-        await self.app.run_async(pre_run=self._header)
+        def start() -> None:
+            self._header_frame = 0
+            self._header()
+            if self._pet_animations_enabled:
+                self._start_pet_animation()
+
+        await self.app.run_async(pre_run=start)
 
     def run(self) -> None:
         asyncio.run(self.run_async())

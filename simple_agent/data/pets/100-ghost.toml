@@ -1,0 +1,44 @@
+label = "Ghost"
+description = "Tries to haunt the terminal but gets shy when noticed"
+
+pixels = [
+  ".....bbbbbb.....",
+  "...bbhhhhhhbb...",
+  "..bhhwwwwwwbbs..",
+  "..bwwwwwwkkwbs..",
+  ".bhwwkkwwwkkbbs.",
+  ".bwwwkkwwwwwbbs.",
+  ".bwwppwwwwppbbs.",
+  ".bwwwwwwwwwwbbs.",
+  ".bbwwwwbwwwwbbs.",
+  ".bbwwwbbwwwwbbs.",
+  ".sbbwwbbwwwbbbs.",
+  ".sbbb.bbbb.bbbs.",
+  "..ss...ss...ss..",
+  "................",
+]
+
+poses = [
+  [
+    [8, ".bbwwwwbwwwwwbbs"],
+    [9, "..bbwwwbbwwwwbbs"],
+    [10, "..sbbwwbbwwwbbbs"],
+    [11, "..sbbb.bbbb.bbbs"],
+    [12, "...ss...ss...ss."],
+  ],
+  [
+    [8, "bbwwwwbwwwwwbbs."],
+    [9, "bbwwwbbwwwwwbbs."],
+    [10, "sbbwwbbwwwwbbbs."],
+    [11, "sbbb.bbbb..bbbs."],
+    [12, ".ss...ss....ss.."],
+  ],
+]
+
+[palette]
+h = "#FFFFFF"  # crisp moonlight highlight
+w = "#DCE2F8"  # pale ghostly ice-lavender sheet
+b = "#A8B2DC"  # cool periwinkle drape shadow
+s = "#767CAC"  # twilight-periwinkle hem contour
+k = "#161826"  # deep midnight eyeholes
+p = "#F698B8"  # shy rosy blush cheeks

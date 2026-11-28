@@ -76,6 +76,10 @@ class TranscriptControl(UIControl):
     def has_selection(self) -> bool:
         return self._selected
 
+    @property
+    def selecting(self) -> bool:
+        return self._dragging or self.has_selection
+
     def clear_selection(self) -> None:
         self._selection_rows = None
         self._selected = self._dragging = False

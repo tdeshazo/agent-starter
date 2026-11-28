@@ -1,0 +1,45 @@
+label = "Alien"
+description = "mint-aqua cosmic visitor"
+
+pixels = [
+  "...y........y...",
+  "....a......a....",
+  "....llaaaall....",
+  "..llaaaaaaaall..",
+  ".laawkkaakkwaal.",
+  ".laakkkaakkkaal.",
+  "..aaakkaakkaaa..",
+  "...aaaaddaaaa...",
+  "....ddaaaadd....",
+  "...vvvvvvvvvv...",
+  "..avvvvyyvvvva..",
+  "..avuvvvvvvuva..",
+  "...uuuvvvvuuu...",
+  "....uu....uu....",
+]
+
+poses = [
+  [
+    [8, "....ddaaaadd..a."],
+    [9, "...vvvvvvvvvv.a."],
+    [10, "..avvvvyyvvvvv.."],
+    [11, "..avuvvvvvvuv..."],
+  ],
+  [
+    [7, "...aaaaddaaaa..a"],
+    [8, "....ddaaaadd...a"],
+    [9, "...vvvvvvvvvv.v."],
+    [10, "..avvvvyyvvvvv.."],
+    [11, "..avuvvvvvvuv..."],
+  ],
+]
+
+[palette]
+y = "#FFD84D"  # glowing antenna orbs and chest badge
+l = "#8CF5DC"  # bright aqua highlight
+a = "#38CEAC"  # martian mint-teal skin
+d = "#1E8A78"  # deep teal shadow
+k = "#161826"  # glossy almond eyes
+w = "#FAFCFF"  # eye sparkles
+v = "#7B5CE6"  # cosmic violet space suit
+u = "#4A349C"  # indigo suit trim and boots

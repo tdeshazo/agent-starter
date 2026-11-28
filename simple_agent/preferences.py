@@ -8,26 +8,9 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .pet_catalog import DEFAULT_PET, PET_NAMES
 
 DEFAULT_AGENT_NAME = "Simple Agent"
-PET_NAMES = (
-    "frog",
-    "rabbit",
-    "cat",
-    "octopus",
-    "alien",
-    "robot",
-    "moth",
-    "axolotl",
-    "hermit-crab",
-    "ghost",
-    "snail",
-    "mimic",
-    "crt",
-    "ooze",
-    "orb",
-)
-DEFAULT_PET = "frog"
 
 
 def pet_slug(name: str) -> str:
@@ -108,6 +91,12 @@ class UserPreferences:
             raise ValueError(f"Unknown pet {name!r}. Choose from: {choices}.")
         self._save({"pet": canonical})
         return canonical
+
+    def pet_animations_enabled(self) -> bool:
+        return self._load().get("pet_animations") is True
+
+    def set_pet_animations(self, enabled: bool) -> None:
+        self._save({"pet_animations": enabled})
 
     def scroll_speed(self) -> float:
         value = self._load().get("mouse_scroll_speed")

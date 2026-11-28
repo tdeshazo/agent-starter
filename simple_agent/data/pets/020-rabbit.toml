@@ -1,0 +1,39 @@
+label = "Rabbit"
+description = "fluffy long-eared hopper"
+
+pixels = [
+  "...ff......ff...",
+  "...fpf....fpf...",
+  "...fpf....fpf...",
+  "...fpf....fpf...",
+  "...fffwwwwfff...",
+  "..ffffffffffff..",
+  "..ffkffffffkff..",
+  "..ffkffnnffkff..",
+  "..fppffffffppf..",
+  "...sffwwwwffs...",
+  "..sfffwwwwfffsf.",
+  "..sfffwwwwfffswf",
+  "..ssffffffffssf.",
+  "...sss....sss...",
+]
+
+poses = [
+  [
+    [0, "..ff.......ff..."],
+    [1, "..fpf.....fpf..."],
+  ],
+  [
+    [0, "...........ff..."],
+    [1, ".fff......fpf..."],
+    [2, "..fppf....fpf..."],
+  ],
+]
+
+[palette]
+w = "#F8F5FC"  # soft cream highlight and chest puff
+f = "#D6CCE6"  # pearl-lavender fur
+s = "#9C90B8"  # muted lilac shadow and paws
+p = "#F49AB8"  # pink inner ears and cheeks
+n = "#E86A92"  # berry-pink nose
+k = "#221D2E"  # dark eyes

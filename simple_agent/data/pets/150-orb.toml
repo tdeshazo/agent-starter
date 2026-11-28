@@ -1,0 +1,62 @@
+label = "Orb"
+description = "Quietly ponders the codebase from another plane"
+
+pixels = [
+  ".....mmmmmm.....",
+  "...mmlhhhhmvd...",
+  "..mlhhwwllmmvd..",
+  "..mhwwllllmmvd..",
+  ".mllllllmmmmvvd.",
+  ".mllllmmmmmvvvd.",
+  ".mllmmmmvvvvvdd.",
+  ".mmmvvvvvvvvddd.",
+  ".mmvvvvvvvddddd.",
+  ".dvvvvvvddddlld.",
+  "..dvvvddddllld..",
+  "..dddddddlllld..",
+  "...dddddddddd...",
+  ".....dddddd.....",
+]
+
+poses = [
+  [
+    [0, "....mmmmmm......"],
+    [1, "..mmlhhhhmvd..w."],
+    [2, ".mlhhwwllmmvd..."],
+    [3, ".mhwwllllmmvd..."],
+    [4, "mllllllmmmmvvd.."],
+    [5, "mllllmmmmmvvvd.."],
+    [6, "mllmmmmvvvvvdd.."],
+    [7, "mmmvvvvvvvvddd.."],
+    [8, "mmvvvvvvvddddd.."],
+    [9, "dvvvvvvddddlld.."],
+    [10, ".dvvvddddllld..."],
+    [11, ".dddddddlllld..."],
+    [12, "..dddddddddd...."],
+    [13, "....dddddd......"],
+  ],
+  [
+    [0, "......mmmmmm...."],
+    [1, "....mmlhhhhmvd.."],
+    [2, "...mlhhwwllmmvd."],
+    [3, "...mhwwllllmmvd."],
+    [4, "..mllllllmmmmvvd"],
+    [5, "..mllllmmmmmvvvd"],
+    [6, "..mllmmmmvvvvvdd"],
+    [7, "..mmmvvvvvvvvddd"],
+    [8, "..mmvvvvvvvddddd"],
+    [9, "..dvvvvvvddddlld"],
+    [10, "...dvvvddddllld."],
+    [11, "w..dddddddlllld."],
+    [12, "....dddddddddd.."],
+    [13, "......dddddd...."],
+  ],
+]
+
+[palette]
+w = "#FFF5FF"  # gleaming crystal specular highlight
+h = "#EABEFF"  # bright astral-lilac sheen
+l = "#C478FF"  # glowing orchid inner nebula
+m = "#9438E6"  # vivid royal-amethyst sphere
+v = "#6818B4"  # deep cosmic-violet body
+d = "#3A0E6E"  # abyssal indigo shadow rim

@@ -1,0 +1,42 @@
+label = "Cat"
+description = "warm ginger purr machine"
+
+pixels = [
+  "..o........o....",
+  ".ooo......ooo...",
+  ".opo......opo...",
+  ".opoooddooopo...",
+  ".oooodoodoooo...",
+  ".ooekooookeoo...",
+  "wooeooppooeoow..",
+  ".oooooccooooo.d.",
+  "..ddoccccodd..oo",
+  "..ooccccccoo...o",
+  "..ooccccccoo...o",
+  "..dooccccood..oo",
+  "..ddooooooodddo.",
+  "...cc....cc.....",
+]
+
+poses = [
+  [
+    [6, "wooeooppooeoow.d"],
+    [7, ".oooooccooooo..o"],
+    [8, "..ddoccccodd...o"],
+  ],
+  [
+    [5, ".ooekooookeoo.d."],
+    [6, "wooeooppooeoowoo"],
+    [7, ".oooooccooooo..o"],
+    [8, "..ddoccccodd...o"],
+  ],
+]
+
+[palette]
+o = "#F2994A"  # ginger tabby fur
+d = "#C46228"  # cinnamon stripes and shading
+p = "#F58DA4"  # pink inner ears and nose
+e = "#4ADF9C"  # emerald eyes
+k = "#1E1614"  # espresso pupils
+c = "#FAE6BE"  # cream muzzle, bib, and paws
+w = "#D8A87A"  # warm whisker accents

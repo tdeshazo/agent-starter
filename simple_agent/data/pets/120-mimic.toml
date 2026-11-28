@@ -1,0 +1,50 @@
+label = "Mimic"
+description = "Hoards loose semicolons"
+
+pixels = [
+  "...lyllllllly...",
+  "..lwywwwwwwywl..",
+  "..wwgwwwwwwgww..",
+  ".gggggggggggggg.",
+  "..kkkkkkkkkkkk..",
+  "..kkccekkecckk..",
+  "..kkekckkckekk..",
+  "..gggggggggggg..",
+  "..wwgwwyywwgww..",
+  "..wwgwwykwwgww..",
+  "..ddgddddddgdd..",
+  "..gggggggggggg..",
+  "....ff....ff....",
+  "...fff....fff...",
+]
+
+poses = [
+  [
+    [0, "................"],
+    [1, "...lyllllllly..."],
+    [2, "..lwywwwwwwywl.."],
+    [3, "..wwgwwwwwwgww.."],
+    [4, ".gggggggggggggg."],
+  ],
+  [
+    [0, "................"],
+    [1, "................"],
+    [2, "...lyllllllly..."],
+    [3, "..lwywwwwwwywl.."],
+    [4, "..wwgwwwwwwgww.."],
+    [5, ".gggggggggggggg."],
+    [6, "..kkceekkceekk.."],
+    [13, "..ffff....ffff.."],
+  ],
+]
+
+[palette]
+l = "#AA7028"  # warm oak lid highlight
+w = "#7E4A18"  # rich chestnut chest planks
+d = "#4A2A10"  # deep walnut shadow
+y = "#FFDE58"  # bright burnished gold gleam
+g = "#D49A28"  # antique brass straps and trim
+k = "#161218"  # shadowy chest interior and pupils
+c = "#FFFCF0"  # bright mischievous eye sclera
+e = "#FFC83A"  # glowing golden mimic iris
+f = "#C46882"  # stubby dusty-rose monster feet

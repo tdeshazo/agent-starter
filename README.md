@@ -103,6 +103,10 @@ interface. Stop the server with Ctrl-C in its terminal. Stop other inference wor
 
 Use `/clear` to start a new conversation and clear the full-screen transcript.
 
+Pet animations are off by default. Open `/pet` and press `a` to toggle them.
+The choice applies to both the header and the picker and persists across
+launches. Pets without an animation loop keep their static pose.
+
 In the full-screen TUI, open `/settings` to edit the agent name and system
 prompt. Use Tab to switch fields, Enter for a newline in the prompt, Ctrl-S to
 save, or Esc to cancel. An empty system prompt disables it. Saved settings apply
@@ -269,6 +273,20 @@ can exhaust the configured context. Use `/clear` when needed.
 Uses the official [Strands OpenAI provider](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/index.md).
 Native tool-call quality depends on the model and llama.cpp template; verify new
 tools against your own tasks before relying on them.
+
+## Editing terminal pets
+
+Add or edit a TOML file in [`simple_agent/data/pets/`](simple_agent/data/pets/).
+Use a filename like `160-new-pet.toml`. The three-digit prefix sets picker order
+and must be unique. The rest of the name is the slug used by `/pet` and `--pet`.
+Exactly one file sets `default = true`.
+
+Copy an existing file for the format. Each pet has a label, description, and
+14 rows of 16 pixels. A dot is transparent, and each other character points to
+a `#RRGGBB` color in the palette. The optional `mono_cutout` list identifies
+pixels to hide in monochrome and defaults to `["k"]`. For an animation, supply
+two poses with zero-based row replacements. Each pose starts from the base
+sprite. Omit `poses` for a static pet. These files ship with the app.
 
 ## Checks
 

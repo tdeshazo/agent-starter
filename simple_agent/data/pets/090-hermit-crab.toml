@@ -1,0 +1,47 @@
+label = "Hermit Crab"
+description = "Moves house whenever it finds a nicer mug"
+
+pixels = [
+  "...cc..ccccc....",
+  "..cwwc.wwwwwc...",
+  "..cwwwwwwwwwccc.",
+  "..ctttttttttc.cc",
+  "..cwwwwwwwwwc..c",
+  "..cwwwwwwwwwc.cc",
+  "..scccccccccscc.",
+  "..ssddddddss....",
+  "..rrwkrrkwrr....",
+  ".llrrrrrrrrll...",
+  "l.lrrddddrrl.l..",
+  "ll.rrrrrrrr.ll..",
+  ".dr.rr..rr.rd...",
+  ".d..d....d..d...",
+]
+
+poses = [
+  [
+    [8, "..rrwkrrkwrr.l.."],
+    [9, ".llrrrrrrrrll.l."],
+    [10, "l.lrrddddrrl.ll."],
+    [13, "..d.d....d.d...."],
+  ],
+  [
+    [7, "..ssddddddss.l.l"],
+    [8, "..rrwkrrkwrr.lll"],
+    [9, ".llrrrrrrrrllll."],
+    [10, "l.lrrddddrrl...."],
+    [11, "ll.rrrrrrrr....."],
+    [12, ".dr.rr..rr..rd.."],
+    [13, "..d..d..d....d.."],
+  ],
+]
+
+[palette]
+w = "#EAE2D3"  # warm porcelain teacup body
+c = "#CFC4B0"  # teacup rim and handle
+s = "#928778"  # stoneware under-rim shadow
+t = "#4695AA"  # vintage teal mug stripe
+l = "#F26D4A"  # bright coral-rust claw highlight
+r = "#C9422B"  # rust-red shell and claws
+d = "#842418"  # deep burnt-rust shadow and legs
+k = "#1C1416"  # curious beady crab eyes

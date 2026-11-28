@@ -1,0 +1,45 @@
+label = "Frog"
+description = "lush green pond hopper"
+default = true
+
+pixels = [
+  "..lll......lll..",
+  ".lwwwl....lwwwl.",
+  ".lwkwlgggglwkwl.",
+  ".gwwwggggggwwwg.",
+  ".gggggggggggggg.",
+  "ggppggggggggppgg",
+  "ggggkggggggkgggg",
+  ".ggggkkkkkkgggg.",
+  "..ggbbbbbbbbgg..",
+  ".gggbbbbbbbbggg.",
+  ".dggbbbbbbbbggd.",
+  ".ddggbbbbbbggdd.",
+  ".dddggggggggddd.",
+  "ddd.dd....dd.ddd",
+]
+
+poses = [
+  [
+    [7, ".gggggkkkkggggg."],
+    [8, ".gggbbbbbbbbggg."],
+    [9, "gggbbbbbbbbbbggg"],
+    [10, "gdggbbbbbbbbggdg"],
+  ],
+  [
+    [6, "gggggkggggkggggg"],
+    [7, "ggggggkkkkgggggg"],
+    [8, "gggbbbbbbbbbbggg"],
+    [9, "ggbbbbbbbbbbbbgg"],
+    [10, "gdgbbbbbbbbbbgdg"],
+  ],
+]
+
+[palette]
+d = "#22723A"  # deep forest shadow and webbed feet
+g = "#4CB950"  # frog green body
+l = "#84E26A"  # bright lime eye ridges
+w = "#F8FAF2"  # eye sclera
+k = "#1B3B24"  # pupils and smile
+p = "#F28496"  # rosy cheeks
+b = "#E8F3B4"  # pale cream belly

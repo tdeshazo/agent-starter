@@ -1,0 +1,52 @@
+label = "Moth"
+description = "Convinced the terminal cursor is a porch light"
+
+pixels = [
+  ".a.a........a.a.",
+  "..aaa......aaa..",
+  "....a.ssss.a....",
+  "....swksskws....",
+  "...fskkffkksf...",
+  "..ffffsffsffff..",
+  "..lssffffffssl..",
+  ".llvvvddddvvvll.",
+  ".lvvvvdvvdvvvvl.",
+  ".lvvyyvddvyyvvl.",
+  ".dvvvvvddvvvvvd.",
+  "..dvvvl..lvvvd..",
+  "..ddvv....vvdd..",
+  "...dd......dd...",
+]
+
+poses = [
+  [
+    [6, ".llssffffffssll."],
+    [7, "llvvvvddddvvvvll"],
+    [8, "lvvvvvdvvdvvvvvl"],
+    [9, "lvvyyvvddvvyyvvl"],
+    [10, "dvvvvvvddvvvvvvd"],
+    [11, ".dvvvvl..lvvvvd."],
+    [12, ".ddvv......vvdd."],
+    [13, "..dd........dd.."],
+  ],
+  [
+    [7, "..lvvvddddvvvl.."],
+    [8, "..lvvvdvvdvvvl.."],
+    [9, "..lvyyvddvyyvl.."],
+    [10, "..dvvvvddvvvvd.."],
+    [11, "...dvvl..lvvd..."],
+    [12, "...ddvv..vvdd..."],
+    [13, "....dd....dd...."],
+  ],
+]
+
+[palette]
+a = "#E0B06A"  # feathery golden-tan antennae
+f = "#F5ECDC"  # plush fuzzy cream collar
+s = "#CFBEAA"  # warm taupe head and collar shadow
+k = "#1E182A"  # glossy dark moth eyes
+w = "#FAFCFF"  # eye catchlights
+l = "#C6B2F2"  # pale lilac wing highlight
+v = "#9C7EDC"  # folded lavender wings
+d = "#6B4EAD"  # twilight-violet wing fold and tips
+y = "#F8D478"  # warm porch-light gold wing spots

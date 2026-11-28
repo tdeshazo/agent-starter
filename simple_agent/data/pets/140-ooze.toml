@@ -1,0 +1,56 @@
+label = "Ooze"
+description = "Wobbles contentedly and absorbs stray stack traces"
+
+pixels = [
+  ".....llllll..bl.",
+  "...llhhhhggll.ll",
+  "..lhhggggggggl..",
+  "..lhggggggbbgl..",
+  ".lhgggggggggggl.",
+  ".lggwkggggwkggl.",
+  ".lggkkggggkkggl.",
+  ".lgggggkkgggggl.",
+  ".gggbbggggggddg.",
+  "lggggggggggdddgl",
+  "lggggdddddddddgl",
+  "ggggdddddddddddg",
+  "dddddddddddddddd",
+  ".dddd..ddddddd.d",
+]
+
+poses = [
+  [
+    [0, "..............b."],
+    [1, ".....llllll....."],
+    [2, "...llhhhhggll..."],
+    [3, "..lhhggggggggl.."],
+    [4, "..lhggggggbbgl.."],
+    [5, ".lhgggggggggggl."],
+    [6, ".lggwkggggwkggl."],
+    [7, ".lggkkggggkkggl."],
+    [8, "lggggggkkggggggl"],
+    [9, ".gggbbggggggddg."],
+  ],
+  [
+    [0, ".............bl."],
+    [1, "................"],
+    [2, ".....llllll....."],
+    [3, "...llhhhhggll..."],
+    [4, "..lhhggggggggl.."],
+    [5, "..lhggggggbbgl.."],
+    [6, ".lhgggggggggggl."],
+    [7, ".lggwkggggwkggl."],
+    [8, ".lggkkggggkkggl."],
+    [9, "lggggggkkggggggl"],
+    [10, ".gggbbggggggddg."],
+  ],
+]
+
+[palette]
+h = "#F2FFE6"  # wet specular jelly highlight
+b = "#BAFA84"  # suspended lime-cream air bubbles
+l = "#6CE844"  # translucent bright lime outer membrane
+g = "#28BA4C"  # vibrant emerald gelatinous body
+d = "#147A42"  # dense deep-emerald puddle core
+w = "#FAFCF6"  # glossy eye catchlights
+k = "#101814"  # dark suspended bead eyes and smile

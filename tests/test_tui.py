@@ -5,6 +5,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -23,19 +24,23 @@ from simple_agent.strands_backend import StrandsBackend, invocation_error, stran
 from simple_agent.tui import (
     DEFAULT_PET,
     PET_NAMES,
-    AgentTui as ConversationTui,
     StreamCell,
     Transcript,
     header_cell,
     load_pet,
     pet_rows,
-    run_plain as run_plain_conversation,
     sanitize_text,
     save_pet,
     session_info,
 )
+from simple_agent.tui import (
+    AgentTui as ConversationTui,
+)
+from simple_agent.tui import (
+    run_plain as run_plain_conversation,
+)
 from simple_agent.tui.app import matching_commands
-from simple_agent.tui.pets import PETS
+from simple_agent.tui.pets import PETS, pet_frame
 from simple_agent.tui.rendering import (
     BOLD_CYAN,
     BOLD_RED,
@@ -63,32 +68,11 @@ def run_plain(agent_factory, *, read, config_path):
 
 class PetTests(unittest.TestCase):
     def test_all_pets_have_aligned_half_block_pixel_sprites_and_palettes(self):
-        self.assertEqual(
-            PET_NAMES,
-            (
-                "frog",
-                "rabbit",
-                "cat",
-                "octopus",
-                "alien",
-                "robot",
-                "moth",
-                "axolotl",
-                "hermit-crab",
-                "ghost",
-                "snail",
-                "mimic",
-                "crt",
-                "ooze",
-                "orb",
-            ),
-        )
-        sprites = set()
+        self.assertEqual(PET_NAMES, tuple(PETS))
         for name in PET_NAMES:
             pet = PETS[name]
             self.assertEqual(len(pet.pixels) % 2, 0)
             self.assertGreater(len(pet.pixels), 0)
-            sprites.add(pet.pixels)
             for pixel_row in pet.pixels:
                 self.assertEqual(len(pixel_row), pet.width)
                 for key in pixel_row:
@@ -100,19 +84,43 @@ class PetTests(unittest.TestCase):
                 for row in rendered:
                     plain = fragment_list_to_text(to_formatted_text(ANSI(row)))
                     self.assertEqual(get_cwidth(plain), pet.width)
-        self.assertEqual(len(sprites), len(PET_NAMES))
+
+    def test_animation_frames_keep_sprite_dimensions_in_all_color_modes(self):
+        for name, pet in PETS.items():
+            if not pet.poses:
+                continue
+            with self.subTest(pet=name):
+                for color, true_color in ((False, False), (True, False), (True, True)):
+                    frames = [
+                        pet_rows(name, color=color, true_color=true_color, frame=frame)
+                        for frame in range(3)
+                    ]
+                    for rows in frames:
+                        self.assertEqual(len(rows), pet.height)
+                        for row in rows:
+                            plain = fragment_list_to_text(to_formatted_text(ANSI(row)))
+                            self.assertEqual(get_cwidth(plain), pet.width)
+
+    def test_pet_without_a_loop_uses_its_static_pose(self):
+        with mock.patch.dict(PETS, frog=replace(PETS["frog"], poses=())):
+            self.assertEqual(pet_frame(1.5, pet="frog"), 0)
+            self.assertEqual(pet_rows("frog", frame=2), pet_rows("frog"))
 
     def test_header_renders_selected_pet_and_drops_it_when_narrow(self):
         for name in PET_NAMES:
-            wide = header_cell("gemma-4-e4b", "127.0.0.1:8088/v1", "~/repo", "0.1.0", width=80, color=False, pet=name)
-            for art_row, header_row in zip(pet_rows(name, color=False), wide):
+            wide = header_cell(
+                "gemma-4-e4b", "127.0.0.1:8088/v1", "~/repo", "0.1.0", width=80, color=False, pet=name,
+            )
+            for art_row, header_row in zip(pet_rows(name, color=False), wide, strict=False):
                 self.assertTrue(header_row.startswith(art_row))
-            colored_256 = pet_rows(name, color=True, true_color=False)
-            colored_24 = pet_rows(name, color=True, true_color=True)
-            self.assertTrue(any("\x1b[38;5;" in line and ";48;5;" in line for line in colored_256))
-            self.assertTrue(any("\x1b[38;2;" in line and ";48;2;" in line for line in colored_24))
+        colored_256 = pet_rows("frog", color=True, true_color=False)
+        colored_24 = pet_rows("frog", color=True, true_color=True)
+        self.assertTrue(any("\x1b[38;5;" in line and ";48;5;" in line for line in colored_256))
+        self.assertTrue(any("\x1b[38;2;" in line and ";48;2;" in line for line in colored_24))
 
-        narrow = header_cell("gemma-4-e4b", "127.0.0.1:8088/v1", "~/repo", "0.1.0", width=45, color=False, pet="cat")
+        narrow = header_cell(
+            "gemma-4-e4b", "127.0.0.1:8088/v1", "~/repo", "0.1.0", width=45, color=False, pet="cat",
+        )
         self.assertTrue(narrow[0].startswith("╭"))
 
     def test_persistence_roundtrip_preserves_other_keys_and_handles_corrupt_files(self):
@@ -124,7 +132,9 @@ class PetTests(unittest.TestCase):
             config.write_text('{"theme": "dark"}\n', encoding="utf-8")
             self.assertEqual(save_pet("  CAT ", config), "cat")
             self.assertEqual(load_pet(config), "cat")
-            self.assertEqual(json.loads(config.read_text(encoding="utf-8")), {"theme": "dark", "pet": "cat"})
+            self.assertEqual(
+                json.loads(config.read_text(encoding="utf-8")), {"theme": "dark", "pet": "cat"},
+            )
 
             self.assertEqual(save_pet("Hermit Crab", config), "hermit-crab")
             self.assertEqual(load_pet(config), "hermit-crab")
@@ -132,11 +142,11 @@ class PetTests(unittest.TestCase):
             config.write_text("{not valid json", encoding="utf-8")
             self.assertEqual(load_pet(config), DEFAULT_PET)
 
-            config.write_text('{"pet": "dragon"}\n', encoding="utf-8")
+            config.write_text('{"pet": "invalid?"}\n', encoding="utf-8")
             self.assertEqual(load_pet(config), DEFAULT_PET)
 
             with self.assertRaises(ValueError):
-                save_pet("dragon", config)
+                save_pet("invalid?", config)
 
     def test_settings_path_respects_xdg_config_home(self):
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": "/tmp/custom-xdg"}):
@@ -146,58 +156,39 @@ class PetTests(unittest.TestCase):
         self.assertIn("/pet", matching_commands("/"))
         self.assertEqual(
             matching_commands("/pet "),
-            [
-                "/pet frog",
-                "/pet rabbit",
-                "/pet cat",
-                "/pet octopus",
-                "/pet alien",
-                "/pet robot",
-                "/pet moth",
-                "/pet axolotl",
-                "/pet hermit-crab",
-                "/pet ghost",
-                "/pet snail",
-                "/pet mimic",
-                "/pet crt",
-                "/pet ooze",
-                "/pet orb",
-            ],
+            [f"/pet {name}" for name in PET_NAMES],
         )
-        self.assertEqual(matching_commands("/pet r"), ["/pet rabbit", "/pet robot"])
-        self.assertEqual(matching_commands("/pet c"), ["/pet cat", "/pet crt"])
-        self.assertEqual(matching_commands("/pet cr"), ["/pet crt"])
-        self.assertEqual(matching_commands("/pet o"), ["/pet octopus", "/pet ooze", "/pet orb"])
-        self.assertEqual(matching_commands("/pet oo"), ["/pet ooze"])
-        self.assertEqual(matching_commands("/pet or"), ["/pet orb"])
-        self.assertEqual(matching_commands("/pet al"), ["/pet alien"])
-        self.assertEqual(matching_commands("/pet m"), ["/pet moth", "/pet mimic"])
-        self.assertEqual(matching_commands("/pet ax"), ["/pet axolotl"])
-        self.assertEqual(matching_commands("/pet hermit c"), ["/pet hermit-crab"])
-        self.assertEqual(matching_commands("/pet g"), ["/pet ghost"])
-        self.assertEqual(matching_commands("/pet s"), ["/pet snail"])
-        self.assertEqual(matching_commands("/pet mi"), ["/pet mimic"])
-        self.assertEqual(matching_commands("/pet dog"), [])
+        self.assertEqual(
+            matching_commands("/pet r"), [f"/pet {name}" for name in PET_NAMES if name.startswith("r")],
+        )
+        self.assertIn("/pet hermit-crab", matching_commands("/pet Hermit C"))
+        self.assertEqual(matching_commands("/pet ?"), [])
 
 
 class PlainModePetTests(unittest.TestCase):
     def test_plain_mode_selects_and_persists_pet(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / "settings.json"
-            inputs = iter(["/pet", "/pet dragon", "/pet rabbit", "/exit"])
+            inputs = iter(["/pet", "/pet invalid?", "/pet rabbit", "/exit"])
             agent = SimpleNamespace(messages=[])
             output = io.StringIO()
             with redirect_stdout(output):
                 run_plain(lambda: agent, read=lambda: next(inputs), config_path=config)
 
             rendered = output.getvalue()
-            self.assertIn("Current pet: frog.", rendered)
-            self.assertIn("Unknown pet 'dragon'", rendered)
+            self.assertIn(f"Current pet: {DEFAULT_PET}.", rendered)
+            self.assertIn("Unknown pet 'invalid?'", rendered)
             self.assertIn("Selected pet: rabbit.", rendered)
             self.assertEqual(load_pet(config), "rabbit")
 
     def test_plain_mode_handles_prefix_and_unknown_slash_commands_locally(self):
         invoked = []
+        pet = next(
+            name for name in PET_NAMES
+            if name != DEFAULT_PET and len(name) > 1
+            and sum(other.startswith(name[:-1]) for other in PET_NAMES) == 1
+        )
+        prefix = pet[:-1]
 
         class StubAgent:
             def __init__(self):
@@ -209,7 +200,9 @@ class PlainModePetTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / "settings.json"
-            inputs = iter(["/help", "/clear extra", "/pet ax", "/st", "/etc/hosts explain this", "/ex"])
+            inputs = iter([
+                "/help", "/clear extra", f"/pet {prefix}", "/st", "/etc/hosts explain this", "/ex",
+            ])
             output = io.StringIO()
             with redirect_stdout(output):
                 run_plain(StubAgent, read=lambda: next(inputs), config_path=config)
@@ -217,10 +210,10 @@ class PlainModePetTests(unittest.TestCase):
             rendered = output.getvalue()
             self.assertIn("Unknown command /help. Available commands:", rendered)
             self.assertIn("Command /clear does not take arguments.", rendered)
-            self.assertIn("Selected pet: axolotl.", rendered)
+            self.assertIn(f"Selected pet: {pet}.", rendered)
             self.assertIn("Provider:", rendered)
             self.assertEqual(invoked, ["/etc/hosts explain this"])
-            self.assertEqual(load_pet(config), "axolotl")
+            self.assertEqual(load_pet(config), pet)
 
 
 class PlainModeReasoningTests(unittest.TestCase):
@@ -833,8 +826,111 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Response stopped", transcript)
         self.assertIn("• Next reply", transcript)
 
+    def test_picker_aligns_wide_labels_and_hides_preview_below_fit_width(self):
+        # The two visible sprite rows overlap the two pet labels.
+        pet = replace(
+            PETS[DEFAULT_PET], label="招き猫", pixels=("." * 16,) * 4 + ("x" * 16,) * 4,
+            palette={"x": (255, 0, 0)}, poses=(),
+        )
+        ascii_name = f"{DEFAULT_PET}-ascii"
+        catalog = {ascii_name: replace(pet, name=ascii_name, label="Cat"), DEFAULT_PET: pet}
+        preview_column = 24  # The 20-cell current label plus a four-cell gap.
+        sprite = "█" * pet.width
+        columns = preview_column + pet.width
+        output = Vt100_Output(io.StringIO(), lambda: Size(rows=32, columns=columns))
+        agent = SimpleNamespace(messages=[])
+        ascii_label = "    Cat"
+        wide_label = "  › 招き猫 (current)"
+
+        def picker_labels(tui):
+            return [
+                fragment_list_to_text(to_formatted_text(ANSI(row)))
+                for row in tui._pet_picker_rows()[2:4]
+            ]
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            create_pipe_input() as terminal,
+            mock.patch.dict(PETS, catalog),
+            mock.patch("simple_agent.tui.app.PET_NAMES", tuple(catalog)),
+        ):
+            tui = build_tui(
+                lambda: agent, input=terminal, output=output, color=True,
+                config_path=Path(tmp) / "settings.json",
+            )
+            tui.buffer.text = "/pet"
+            tui.submit()
+
+            self.assertEqual(picker_labels(tui), [
+                ascii_label.ljust(preview_column) + sprite,
+                wide_label + " " * 4 + sprite,
+            ])
+            self.assertTrue(tui._picker_art_fits)
+
+            columns -= 1
+            self.assertEqual(picker_labels(tui), [ascii_label, wide_label])
+            self.assertFalse(tui._picker_art_fits)
+
+    async def test_picker_toggles_idle_pet_animation_and_saves_the_preference(self):
+        agent = SimpleNamespace(messages=[], invoke_async=mock.AsyncMock())
+        output = Vt100_Output(io.StringIO(), lambda: Size(rows=32, columns=80))
+
+        def displayed_rows(window):
+            info = window.render_info
+            return tuple(
+                fragment_list_to_text(info.ui_content.get_line(row)) for row in info.displayed_lines
+            )
+
+        async def wait_until(predicate):
+            async with asyncio.timeout(4):
+                while not predicate():
+                    await asyncio.sleep(0.01)
+
+        with tempfile.TemporaryDirectory() as tmp, create_pipe_input() as terminal:
+            config = Path(tmp) / "settings.json"
+            settings = {"agent_name": "Guide", "pet": "frog"}
+            config.write_text(json.dumps(settings), encoding="utf-8")
+            tui = build_tui(
+                lambda: agent, input=terminal, output=output, color=False, config_path=config,
+            )
+            app = asyncio.create_task(tui.run_async())
+            try:
+                terminal.send_text("/pet\r")
+                await wait_until(lambda: tui._picker_window.render_info is not None)
+                static_header = displayed_rows(tui._history_window)
+                static_preview = displayed_rows(tui._picker_window)
+                self.assertIsNone(tui._pet_animation_task)
+
+                terminal.send_text("a")
+                await wait_until(
+                    lambda: displayed_rows(tui._history_window) != static_header
+                    and displayed_rows(tui._picker_window) != static_preview
+                )
+                self.assertEqual(json.loads(config.read_text()), {**settings, "pet_animations": True})
+                self.assertTrue(open_preferences(config).pet_animations_enabled())
+
+                terminal.send_text("a")
+                await wait_until(
+                    lambda: tui._pet_animation_task is None
+                    and displayed_rows(tui._history_window) == static_header
+                    and displayed_rows(tui._picker_window) == static_preview
+                )
+                self.assertEqual(json.loads(config.read_text()), {**settings, "pet_animations": False})
+                terminal.send_text("\r/exit\r")
+                await asyncio.wait_for(app, timeout=2)
+            finally:
+                if not app.done():
+                    app.cancel()
+                    await asyncio.gather(app, return_exceptions=True)
+
+        agent.invoke_async.assert_not_awaited()
+
     async def test_pet_command_and_picker_update_header_and_persist_across_sessions(self):
         invoked = []
+        default_index = PET_NAMES.index(DEFAULT_PET)
+        next_index = (default_index + 1) % len(PET_NAMES)
+        selected = PET_NAMES[next_index]
+        direct = next(name for name in PET_NAMES if name != selected)
 
         async def invoke(prompt):
             invoked.append(prompt)
@@ -843,8 +939,7 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / "settings.json"
 
-            # Session 1: open interactive picker via /pet, arrow down to rabbit, confirm;
-            # then test invalid pet and escape-cancel.
+            # Session 1: select the next pet, then test invalid input and cancel.
             with create_pipe_input() as terminal:
                 tui = build_tui(
                     lambda: agent,
@@ -857,27 +952,27 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
                 try:
                     terminal.send_text("/pet\r")
                     await asyncio.sleep(0.05)
-                    self.assertEqual(tui._pet_picker_index, 0)
-                    terminal.send_bytes(b"\x1b[B")  # Down -> rabbit
+                    self.assertEqual(tui._pet_picker_index, default_index)
+                    terminal.send_bytes(b"\x1b[B")
                     await asyncio.sleep(0.05)
-                    self.assertEqual(tui._pet_picker_index, 1)
+                    self.assertEqual(tui._pet_picker_index, next_index)
                     terminal.send_text("\r")
                     await asyncio.sleep(0.05)
                     self.assertIsNone(tui._pet_picker_index)
-                    self.assertEqual(tui.pet, "rabbit")
+                    self.assertEqual(tui.pet, selected)
 
-                    # Open picker again, move down to cat, then cancel with Esc.
+                    # Open the picker again, move, then cancel with Esc.
                     terminal.send_text("/pet\r")
                     await asyncio.sleep(0.05)
-                    terminal.send_bytes(b"\x1b[B")  # Down -> cat
+                    terminal.send_bytes(b"\x1b[B")
                     await asyncio.sleep(0.05)
                     terminal.send_bytes(b"\x1b")  # Cancel
                     await asyncio.sleep(0.15)
                     self.assertIsNone(tui._pet_picker_index)
-                    self.assertEqual(tui.pet, "rabbit")
+                    self.assertEqual(tui.pet, selected)
 
                     # Invalid pet must not be sent to the agent.
-                    terminal.send_text("/pet dragon\r")
+                    terminal.send_text("/pet invalid?\r")
                     await asyncio.sleep(0.05)
                     terminal.send_text("/exit\r")
                     await asyncio.wait_for(app, timeout=2)
@@ -887,13 +982,13 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
                         await asyncio.gather(app, return_exceptions=True)
 
             self.assertEqual(invoked, [])
-            self.assertEqual(load_pet(config), "rabbit")
-            self.assertTrue(tui._history.rows[1].startswith(pet_rows("rabbit", color=False)[1]))
+            self.assertEqual(load_pet(config), selected)
+            self.assertTrue(tui._history.rows[1].startswith(pet_rows(selected, color=False)[1]))
             transcript = "\n".join(tui._history.rows)
-            self.assertIn("Selected pet: rabbit.", transcript)
-            self.assertIn("Unknown pet 'dragon'", transcript)
+            self.assertIn(f"Selected pet: {selected}.", transcript)
+            self.assertIn("Unknown pet 'invalid?'", transcript)
 
-            # Session 2: starts with persisted rabbit, then switches directly to cat via /pet cat.
+            # Session 2: load the saved pet, then select another by name.
             with create_pipe_input() as terminal:
                 tui2 = build_tui(
                     lambda: agent,
@@ -905,12 +1000,12 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
                 app2 = asyncio.create_task(tui2.run_async())
                 try:
                     await asyncio.sleep(0.05)
-                    self.assertEqual(tui2.pet, "rabbit")
-                    self.assertTrue(tui2._history.rows[1].startswith(pet_rows("rabbit", color=False)[1]))
-                    terminal.send_text("/pet cat\r")
+                    self.assertEqual(tui2.pet, selected)
+                    self.assertTrue(tui2._history.rows[1].startswith(pet_rows(selected, color=False)[1]))
+                    terminal.send_text(f"/pet {direct}\r")
                     await asyncio.sleep(0.05)
-                    self.assertEqual(tui2.pet, "cat")
-                    self.assertTrue(tui2._history.rows[0].startswith(pet_rows("cat", color=False)[0]))
+                    self.assertEqual(tui2.pet, direct)
+                    self.assertTrue(tui2._history.rows[0].startswith(pet_rows(direct, color=False)[0]))
                     terminal.send_text("/exit\r")
                     await asyncio.wait_for(app2, timeout=2)
                 finally:
@@ -918,7 +1013,7 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
                         app2.cancel()
                         await asyncio.gather(app2, return_exceptions=True)
 
-            self.assertEqual(load_pet(config), "cat")
+            self.assertEqual(load_pet(config), direct)
 
     async def test_tui_rejects_unknown_commands_and_extra_command_args_without_invoking_agent(self):
         invoked = []

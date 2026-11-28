@@ -1,0 +1,58 @@
+label = "CRT"
+description = "Hums warmly and beams whenever a command exits zero"
+
+pixels = [
+  "..hhhhhhhhhhhh..",
+  ".hbbbbbbbbbbbbs.",
+  "hbkkkkkkkkkkkkbs",
+  "hbkkkkkkkkkkkkbs",
+  "hbkklkkkkkklkkbs",
+  "hbkgkgkkkkgkgkbs",
+  "hbkkkkkkkkkkkkbs",
+  "hbkkkkggggkkkkbs",
+  "sbkkkkkkkkkkkkbs",
+  ".sbbbbbbbbbbebs.",
+  "..dddddddddddd..",
+  ".hbbbbbbbbbbbbs.",
+  ".sbbssbbbbkkkbs.",
+  "..ssssssssssss..",
+]
+
+poses = [
+  [
+    [0, ".hhhhhhhhhhhh..."],
+    [1, "hbbbbbbbbbbbbs.."],
+    [2, "hbkkkkkkkkkkbs.."],
+    [3, "hbkkkkkkkkkkbs.."],
+    [4, "hbklkkkkkklkbs.."],
+    [5, "hbkkgkkkkgkkbs.."],
+    [6, "hbkkkkkkkkkkbs.."],
+    [7, "hbkkkggggkkkbs.."],
+    [8, "sbkkkkkkkkkkbs.."],
+    [9, "sbbbbbbbbbbebs.."],
+    [10, "....ddddddddd..."],
+  ],
+  [
+    [0, "...hhhhhhhhhhhh."],
+    [1, "..hbbbbbbbbbbbbs"],
+    [2, "..hbkkkkkkkkkkbs"],
+    [3, "..hbkkkkkkkkkkbs"],
+    [4, "..hbklkkkkkklkbs"],
+    [5, "..hbkkgkkkkgkkbs"],
+    [6, "..hbkkkkkkkkkkbs"],
+    [7, "..hbkkkggggkkkbs"],
+    [8, "..sbkkkkkkkkkkbs"],
+    [9, "..sbbbbbbbbbbebs"],
+    [10, "...ddddddddd...."],
+  ],
+]
+
+[palette]
+h = "#EEEAD4"  # warm cream plastic highlight
+b = "#D2C7AE"  # vintage putty-beige monitor casing
+s = "#9A8F78"  # warm greige bezel shadow
+d = "#5C5446"  # dark slate-taupe monitor neck
+k = "#101814"  # deep dark phosphor CRT screen and drive slot
+l = "#ADFFB8"  # bright phosphor-green beam peak
+g = "#3EE668"  # classic P1 phosphor green ^_^ face
+e = "#FFB838"  # warm amber power indicator LED

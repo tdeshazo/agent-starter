@@ -1,0 +1,50 @@
+label = "Robot"
+description = "steel-blue retro automaton"
+
+pixels = [
+  ".......rr.......",
+  ".......dd.......",
+  "..hhhhhhhhhhhh..",
+  "..mkkkkkkkkkkm..",
+  ".dmkkcckkcckkmd.",
+  ".dmkkcckkcckkmd.",
+  "..mkkkkkkkkkkm..",
+  "..dddddddddddd..",
+  ".....dddddd.....",
+  ".dmmhhhhhhhhmmd.",
+  ".dmmmkcyyckmmmd.",
+  ".d.mmkcccckmm.d.",
+  "...ddmmmmmmdd...",
+  "...ddd....ddd...",
+]
+
+poses = [
+  [
+    [0, "........rr......"],
+    [4, ".dmkkkcckkcckmd."],
+    [5, ".dmkkkcckkcckmd."],
+    [8, ".....dddddd....d"],
+    [9, ".dmmhhhhhhhhmmmd"],
+    [10, ".dmmmkcyyckmmm.."],
+    [11, ".d.mmkcccckmm..."],
+  ],
+  [
+    [0, ".........rr....."],
+    [1, "........dd......"],
+    [4, ".dmkkkkkkkkkkmd."],
+    [5, ".dmkkkcckkcckmd."],
+    [7, "..dddddddddddd.d"],
+    [8, ".....dddddd...md"],
+    [10, ".dmmmkcyyckmm..."],
+    [11, ".d.mmkcccckmm..."],
+  ],
+]
+
+[palette]
+r = "#FF5A6E"  # glowing coral antenna beacon
+h = "#C4D8EA"  # brushed silver highlight
+m = "#7E9BB8"  # cool steel-blue chassis
+d = "#465B75"  # slate bolts, neck, and boots
+k = "#162030"  # recessed dark visor and core housing
+c = "#38E8FF"  # glowing cyan LED eyes and core
+y = "#FFC845"  # amber chest status light

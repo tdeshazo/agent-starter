@@ -1,0 +1,42 @@
+label = "Octopus"
+description = "coral eight-armed thinker"
+
+pixels = [
+  "....rrrrrrrr....",
+  "...rhhrrrrrrr...",
+  "..rhhrrrrrrrrr..",
+  "..rhrrrrrrrrrr..",
+  "..rrwkrrrrwkrr..",
+  "..rrkkrrrrkkrr..",
+  "..rrhhrrrrhhrr..",
+  "...ddrrrrrrdd...",
+  "..rrrrrrrrrrrr..",
+  ".rrrddrrrrddrrr.",
+  ".rr.rrr..rrr.rr.",
+  "rs..rrd..drr..sr",
+  "rr...rr..rr...rr",
+  ".d...ds..sd...d.",
+]
+
+poses = [
+  [
+    [10, "rr..rrr..rrr.rr."],
+    [12, ".rs..rr..rr...rr"],
+    [13, ".....ds..sd...d."],
+  ],
+  [
+    [9, "srrrddrrrrddrrr."],
+    [10, "rr..rrr..rrr.rr."],
+    [11, "....rrd..drr..sr"],
+    [12, ".....rr..rr...rr"],
+    [13, ".....ds..sd...d."],
+  ],
+]
+
+[palette]
+h = "#FF9EB2"  # glossy dome highlight and cheeks
+r = "#E85676"  # coral-rose mantle and tentacles
+d = "#B02E52"  # deep berry shading
+s = "#FFD2DE"  # pale pink suckers
+w = "#FAFAFC"  # eye catchlights
+k = "#1F1626"  # dark glossy eyes

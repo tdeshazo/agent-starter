@@ -1,0 +1,46 @@
+label = "Snail"
+description = "Takes its time and looks pleased about it"
+
+pixels = [
+  "..hhhaaa........",
+  ".hhhaaaaa.......",
+  "hhaadddaaa.ww...",
+  "aaadhhhdaa.wk.ww",
+  "aadhaadada..b.wk",
+  "aadhaaddaa..b.b.",
+  "aaadhaaaoo..b.b.",
+  ".aaaddddoo..b.b.",
+  "..oooooooo.bbbb.",
+  "...oooooobbbbbbb",
+  ".bbbbbbbbbbpbbkb",
+  "sbbbbbbbbbbbkkbb",
+  "sssbbbbbbbbbbbs.",
+  ".sssssssssssss..",
+]
+
+poses = [
+  [
+    [2, "hhaadddaaa......"],
+    [3, "aaadhhhdaa......"],
+    [4, "aadhaadada.ww.ww"],
+    [5, "aadhaaddaa.wk.wk"],
+    [12, ".ssbbbbbbbbbbbs."],
+  ],
+  [
+    [2, "hhaadddaaa....ww"],
+    [3, "aaadhhhdaa.ww.wk"],
+    [4, "aadhaadada.wk.b."],
+    [13, "..ssssssssssss.."],
+  ],
+]
+
+[palette]
+h = "#FFCF5C"  # glossy golden-amber highlight
+a = "#E68A24"  # rich warm amber spiral shell
+o = "#B85C14"  # deep honey-ochre shell shade
+d = "#6B320E"  # dark chestnut spiral groove
+b = "#C6DAA8"  # soft sage-cream snail body
+s = "#7E9A68"  # mossy-sage creeping foot shadow
+w = "#F0ECDC"  # warm ivory eye sclera
+k = "#181618"  # dark pupils and pleased smile
+p = "#F2949E"  # pleased rosy cheek

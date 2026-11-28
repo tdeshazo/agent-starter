@@ -163,6 +163,11 @@ def shimmer(text: str, now: float, color: bool = True) -> str:
     return "".join(out)
 
 
+def header_pet_fits(width: int, pet: str) -> bool:
+    """Return whether the header can show the pet beside the session box."""
+    return width - pet_width(pet) - PET_GAP >= 40
+
+
 def header_cell(
     model: str | None,
     endpoint: str | None,
@@ -173,14 +178,15 @@ def header_cell(
     *,
     true_color: bool = False,
     pet: str = DEFAULT_PET,
+    pet_frame: int = 0,
     agent_name: str = DEFAULT_AGENT_NAME,
 ) -> list[str]:
     """Render the session box shown at startup, with the pet beside it when it fits."""
-    art_width = pet_width(pet)
-    side_width = art_width + PET_GAP
-    if width - side_width >= 40:
+    if header_pet_fits(width, pet):
+        art_width = pet_width(pet)
+        side_width = art_width + PET_GAP
         box = session_box(model, endpoint, directory, app_version, width - side_width, color, agent_name=agent_name)
-        art = pet_rows(pet, color, true_color=true_color)
+        art = pet_rows(pet, color, true_color=true_color, frame=pet_frame)
         height = max(len(box), len(art))
         art += [" " * art_width] * (height - len(art))
         box += [""] * (height - len(box))

@@ -1,0 +1,52 @@
+label = "Axolotl"
+description = "Greets every development with the same serene smile"
+
+pixels = [
+  ".m............m.",
+  "..g.hhhhhhhh.g..",
+  "..ggppppppppgg..",
+  "...pppppppppp...",
+  "mggpkppppppkpggm",
+  ".g.pkppppppkp.g.",
+  "...pppkppkppp...",
+  "mg.ppppkkpppp.gm",
+  "..ggsppppppsgg..",
+  "....ssbbbbss....",
+  "...sppbbbbpps...",
+  "..spppbbbbppps..",
+  "..ssppppppppss..",
+  "...ss......ss...",
+]
+
+poses = [
+  [
+    [0, "................"],
+    [1, "m...hhhhhhhh...m"],
+    [2, ".gggppppppppggg."],
+    [3, "m..pppppppppp..m"],
+    [4, ".ggpkppppppkpgg."],
+    [5, "...pkppppppkp..."],
+    [6, "m..pppkppkppp..m"],
+    [7, ".ggppppkkppppgg."],
+    [8, "...gsppppppsg..."],
+  ],
+  [
+    [0, "..m..........m.."],
+    [1, "...ghhhhhhhhg..."],
+    [2, "...gppppppppg..."],
+    [3, ".m.pppppppppp.m."],
+    [4, "..gpkppppppkpg.."],
+    [5, "...pkppppppkp..."],
+    [7, "...ppppkkpppp..."],
+    [8, ".mggsppppppsggm."],
+  ],
+]
+
+[palette]
+g = "#E84E8A"  # rose-magenta gill fronds
+m = "#C02C68"  # deep magenta gill tips
+h = "#FFD2E2"  # soft cotton-candy head highlight
+p = "#FAA8C6"  # broad blush-pink face and body
+s = "#D8769A"  # dusty-rose shading and feet
+k = "#2A1824"  # wide-set eyes and serene smile
+b = "#FFE6EE"  # pale cream-pink belly
