@@ -106,20 +106,70 @@
     external: { fill: "var(--c4-external-bg)", stroke: "var(--c4-external)" },
   };
 
-  function wrapSvgText(text, maxChars) {
-    const words = text.split(/\s+/);
+  const textMeasure = document.createElement("canvas").getContext("2d");
+
+  function svgTextMeasurer(fontSize, fontFamily, fontWeight = 400) {
+    const family = getComputedStyle(document.documentElement).getPropertyValue(fontFamily).trim();
+    const font = `${fontWeight} ${fontSize}px ${family}`;
+    return (text) => {
+      textMeasure.font = font;
+      return textMeasure.measureText(text).width;
+    };
+  }
+
+  function wrapSvgText(text, maxWidth, measureWidth) {
     const lines = [];
-    let cur = "";
-    for (const w of words) {
-      if ((cur + " " + w).trim().length <= maxChars) {
-        cur = (cur + " " + w).trim();
+    let line = "";
+    for (const word of text.split(/\s+/)) {
+      if (line && measureWidth(`${line} ${word}`) > maxWidth) {
+        lines.push(line);
+        line = word;
       } else {
-        if (cur) lines.push(cur);
-        cur = w;
+        line = line ? `${line} ${word}` : word;
       }
     }
-    if (cur) lines.push(cur);
-    return lines.slice(0, 3);
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function svgTextLines(lines, x, lineHeight) {
+    return lines.map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : lineHeight}">${esc(line)}</tspan>`).join(" ");
+  }
+
+  function nodeCenter(node) {
+    return [node.x + node.w / 2, node.y + node.h / 2];
+  }
+
+  function nodeBorder(node, toward) {
+    const [cx, cy] = nodeCenter(node);
+    const dx = toward[0] - cx;
+    const dy = toward[1] - cy;
+    const scale = 1 / Math.max(Math.abs(dx) / (node.w / 2), Math.abs(dy) / (node.h / 2));
+    return [cx + dx * scale, cy + dy * scale];
+  }
+
+  function c4EdgeGeometry(from, to, via = []) {
+    const points = [
+      nodeBorder(from, via[0] || nodeCenter(to)),
+      ...via,
+      nodeBorder(to, via[via.length - 1] || nodeCenter(from)),
+    ];
+    let badgeX, badgeY, longest = 0;
+    // A long segment keeps the badge away from bends and short entry stubs.
+    for (let i = 1; i < points.length; i++) {
+      const [x1, y1] = points[i - 1];
+      const [x2, y2] = points[i];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const length = Math.hypot(dx, dy);
+      if (length <= longest) continue;
+      longest = length;
+      // Set short-edge badges beside the stroke so they leave room for the arrowhead.
+      const offset = length < 45 ? 14 : 0;
+      badgeX = (x1 + x2) / 2 + offset * dy / length;
+      badgeY = (y1 + y2) / 2 - offset * dx / length;
+    }
+    return { path: `M ${points.map((point) => point.join(" ")).join(" L ")}`, badgeX, badgeY };
   }
 
   function renderC4() {
@@ -131,56 +181,52 @@
     const maxX = Math.max(...level.nodes.map((n) => n.x + n.w)) + 40;
     const maxY = Math.max(...level.nodes.map((n) => n.y + n.h)) + 40;
     const byId = Object.fromEntries(level.nodes.map((n) => [n.id, n]));
+    const selectedNode = byId[state.c4SelectedNode] || level.nodes[0];
+    state.c4SelectedNode = selectedNode.id;
 
     const edgesSvg = level.edges
       .map((e, idx) => {
         const a = byId[e.from];
         const b = byId[e.to];
         if (!a || !b) return "";
-        const x1 = a.x + a.w / 2;
-        const y1 = a.y + a.h / 2;
-        const x2 = b.x + b.w / 2;
-        const y2 = b.y + b.h / 2;
-        const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2;
+        const { path, badgeX, badgeY } = c4EdgeGeometry(a, b, e.via);
         const dash = e.evidence === "assumption" ? 'stroke-dasharray="5,4"' : "";
         return `
           <g>
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--border-bright)" stroke-width="1.6" ${dash} marker-end="url(#arrow)" />
-            <circle cx="${mx}" cy="${my}" r="9" fill="var(--bg-elev)" stroke="var(--accent)" stroke-width="1.2" />
-            <text x="${mx}" y="${my + 3.5}" text-anchor="middle" fill="var(--accent)" font-size="10" font-family="var(--mono)" font-weight="700">${idx + 1}</text>
+            <path d="${path}" fill="none" stroke="var(--text-dim)" stroke-width="1.6" ${dash} marker-end="url(#arrow)" />
+            <circle cx="${badgeX}" cy="${badgeY}" r="9" fill="var(--bg-elev)" stroke="var(--accent)" stroke-width="1.2" />
+            <text x="${badgeX}" y="${badgeY + 3.5}" text-anchor="middle" fill="var(--accent)" font-size="10" font-family="var(--mono)" font-weight="700">${idx + 1}</text>
           </g>`;
       })
       .join("");
 
+    const measureTitle = svgTextMeasurer(13, "--sans", 700);
+    const measureTech = svgTextMeasurer(10.5, "--mono");
     const nodesSvg = level.nodes
       .map((n) => {
         const c = KIND_COLORS[n.kind] || KIND_COLORS.component;
         const sel = state.c4SelectedNode === n.id ? "selected" : "";
-        const titleLines = wrapSvgText(n.label, Math.floor(n.w / 9));
-        const techLines = wrapSvgText(n.tech, Math.floor(n.w / 7.5));
-        const titleTspans = titleLines
-          .map((l, i) => `<tspan x="${n.x + 12}" dy="${i === 0 ? 0 : 16}">${esc(l)}</tspan>`)
-          .join("");
-        const techTspans = techLines
-          .map((l, i) => `<tspan x="${n.x + 12}" dy="${i === 0 ? 0 : 13}">${esc(l)}</tspan>`)
-          .join("");
+        const textX = n.x + 12;
+        const titleY = n.y + 22;
+        const titleLines = wrapSvgText(n.label, n.w - 36, measureTitle);
+        const techLines = wrapSvgText(n.tech, n.w - 24, measureTech);
+        const techY = titleY + (titleLines.length - 1) * 16 + 17;
         const evDot = n.evidence === "verified" ? "var(--ok)" : n.evidence === "static" ? "var(--accent)" : "var(--warn)";
         return `
           <g class="c4-node ${sel}" data-node="${esc(n.id)}">
             <rect class="node-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.8" />
             <circle cx="${n.x + n.w - 12}" cy="${n.y + 13}" r="4.5" fill="${evDot}" />
-            <text x="${n.x + 12}" y="${n.y + 24}" fill="var(--text)" font-size="13" font-weight="700">${titleTspans}</text>
-            <text x="${n.x + 12}" y="${n.y + 24 + titleLines.length * 16 + 4}" fill="var(--text-dim)" font-size="10.5" font-family="var(--mono)">${techTspans}</text>
+            <text x="${textX}" y="${titleY}" fill="var(--text)" font-size="13" font-weight="700">${svgTextLines(titleLines, textX, 16)}</text>
+            <text x="${textX}" y="${techY}" fill="var(--text-dim)" font-size="10.5" font-family="var(--mono)">${svgTextLines(techLines, textX, 13)}</text>
           </g>`;
       })
       .join("");
 
     document.getElementById("c4-svg-host").innerHTML = `
-      <svg viewBox="0 0 ${maxX} ${maxY}" role="img" aria-label="${esc(level.title)}">
+      <svg viewBox="0 0 ${maxX} ${maxY}" style="--diagram-width: ${maxX}px" role="img" aria-label="${esc(level.title)}">
         <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-bright)" />
+          <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-dim)" />
           </marker>
         </defs>
         ${edgesSvg}
@@ -199,14 +245,10 @@
       el.addEventListener("click", () => {
         state.c4SelectedNode = el.dataset.node;
         renderC4();
-        renderInspector(byId[el.dataset.node]);
       });
     });
 
-    if (!state.c4SelectedNode || !byId[state.c4SelectedNode]) {
-      state.c4SelectedNode = level.nodes[0].id;
-    }
-    renderInspector(byId[state.c4SelectedNode]);
+    renderInspector(selectedNode);
   }
 
   function renderInspector(node) {
@@ -302,54 +344,70 @@
 
   // ---------- VIEW 3: WALKTHROUGHS ----------
   function renderSequenceSvg(seq) {
-    const colW = 148;
+    const measureActor = svgTextMeasurer(11.5, "--sans", 700);
+    const actorWordWidths = seq.actors.flatMap((name) => name.split(/\s+/).map(measureActor));
+    const actorW = Math.max(124, Math.ceil(Math.max(...actorWordWidths)) + 12);
+    const colW = Math.max(148, actorW + 12);
     const padX = 24;
     const width = padX * 2 + seq.actors.length * colW;
     const topY = 18;
     const headerH = 34;
     const rowH = 38;
-    const height = topY + headerH + seq.messages.length * rowH + 28;
+    const lineH = 13;
+    const labelPad = 16;
+    const measureMessage = svgTextMeasurer(11, "--mono");
 
     const actorXs = seq.actors.map((_, i) => padX + i * colW + colW / 2);
+    let nextRowY = topY + headerH + 24;
+    const msgsSvg = seq.messages
+      .map((m, idx) => {
+        const x1 = actorXs[m.from];
+        const x2 = actorXs[m.to];
+        const self = m.from === m.to;
+        const side = x1 < width / 2 ? 1 : -1;
+        const labelX = self ? x1 + side * 42 : (x1 + x2) / 2;
+        const leftRoom = labelX - labelPad;
+        const rightRoom = width - labelPad - labelX;
+        const labelWidth = self ? (side === 1 ? rightRoom : leftRoom) : 2 * Math.min(leftRoom, rightRoom);
+        const labelLines = wrapSvgText(`${idx + 1}. ${m.label}`, labelWidth, measureMessage);
+        const extraHeight = (labelLines.length - 1) * lineH;
+        const y = nextRowY + extraHeight;
+        nextRowY = y + rowH;
+
+        const stroke = m.evidence === "assumption" ? "var(--warn)" : "var(--accent)";
+        const dash = m.evidence === "assumption" ? 'stroke-dasharray="5,3"' : "";
+        const path = self
+          ? `M ${x1} ${y - 6} H ${x1 + side * 36} V ${y + 10} H ${x1 + side * 4}`
+          : `M ${x1} ${y} H ${x2}`;
+        const labelY = y - extraHeight + (self ? 4 : -6);
+        const labelAnchor = self ? (side === 1 ? "start" : "end") : "middle";
+        const labelColor = self ? "var(--text-dim)" : "var(--text)";
+        return `
+          <g>
+            <path d="${path}" fill="none" stroke="${stroke}" stroke-width="1.6" ${dash} marker-end="url(#seq-arrow)" />
+            <text x="${labelX}" y="${labelY}" text-anchor="${labelAnchor}" fill="${labelColor}" font-size="11" font-family="var(--mono)">${svgTextLines(labelLines, labelX, lineH)}</text>
+          </g>`;
+      })
+      .join("");
+    const height = nextRowY + 4;
 
     const actorsSvg = seq.actors
       .map((name, i) => {
         const x = actorXs[i];
+        const lines = wrapSvgText(name, actorW - 12, measureActor);
+        const labelY = topY + 21 - (lines.length - 1) * lineH / 2;
         return `
           <g>
             <line x1="${x}" y1="${topY + headerH}" x2="${x}" y2="${height - 14}" stroke="var(--border)" stroke-dasharray="4,4" />
-            <rect x="${x - 62}" y="${topY}" width="124" height="${headerH}" rx="7" fill="var(--bg-elev)" stroke="var(--border-bright)" />
-            <text x="${x}" y="${topY + 21}" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">${esc(name)}</text>
-          </g>`;
-      })
-      .join("");
-
-    const msgsSvg = seq.messages
-      .map((m, idx) => {
-        const y = topY + headerH + 24 + idx * rowH;
-        const x1 = actorXs[m.from];
-        const x2 = actorXs[m.to];
-        const stroke = m.evidence === "assumption" ? "var(--warn)" : "var(--accent)";
-        const dash = m.evidence === "assumption" ? 'stroke-dasharray="5,3"' : "";
-        if (m.from === m.to) {
-          return `
-            <g>
-              <path d="M ${x1} ${y - 6} H ${x1 + 36} V ${y + 10} H ${x1 + 4}" fill="none" stroke="${stroke}" stroke-width="1.6" ${dash} marker-end="url(#seq-arrow)" />
-              <text x="${x1 + 42}" y="${y + 4}" fill="var(--text-dim)" font-size="11" font-family="var(--mono)">${idx + 1}. ${esc(m.label)}</text>
-            </g>`;
-        }
-        const midX = (x1 + x2) / 2;
-        return `
-          <g>
-            <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${stroke}" stroke-width="1.6" ${dash} marker-end="url(#seq-arrow)" />
-            <text x="${midX}" y="${y - 6}" text-anchor="middle" fill="var(--text)" font-size="11" font-family="var(--mono)">${idx + 1}. ${esc(m.label)}</text>
+            <rect x="${x - actorW / 2}" y="${topY}" width="${actorW}" height="${headerH}" rx="7" fill="var(--bg-elev)" stroke="var(--border-bright)" />
+            <text x="${x}" y="${labelY}" text-anchor="middle" fill="var(--text)" font-size="11.5" font-weight="700">${svgTextLines(lines, x, lineH)}</text>
           </g>`;
       })
       .join("");
 
     return `
       <div class="svg-host" style="padding:4px 0;">
-        <svg viewBox="0 0 ${width} ${height}">
+        <svg viewBox="0 0 ${width} ${height}" style="--diagram-width: ${width}px">
           <defs>
             <marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />

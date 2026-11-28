@@ -44,7 +44,7 @@ window.ATLAS_C4 = {
       },
       {
         id: "xdg_config", kind: "external", label: "XDG User Config", tech: "~/.config/simple-agent/settings.json",
-        x: 340, y: 270, w: 230, h: 78,
+        x: 328, y: 270, w: 254, h: 78,
         evidence: "verified",
         summary: "Atomic JSON preference store shared across CLI, plain mode, and full-screen TUI. Persists agent_name, system_prompt, pet, and mouse_scroll_speed.",
         files: ["simple_agent/settings.py:12-66"],
@@ -93,7 +93,7 @@ window.ATLAS_C4 = {
       },
       {
         id: "settings_store", kind: "container", label: "Settings Persistence", tech: "simple_agent/settings.py",
-        x: 575, y: 185, w: 205, h: 86,
+        x: 575, y: 40, w: 205, h: 86,
         evidence: "verified",
         summary: "Resolves XDG_CONFIG_HOME/simple-agent/settings.json, merges partial updates, writes via mkstemp + os.replace, and applies agent_name and system_prompt overrides.",
         files: ["simple_agent/settings.py:12-66"],
@@ -102,7 +102,7 @@ window.ATLAS_C4 = {
       },
       {
         id: "model_launcher", kind: "external", label: "Model Server Launcher", tech: "scripts/run_model.py -> llama-server",
-        x: 575, y: 40, w: 205, h: 86,
+        x: 575, y: 185, w: 205, h: 86,
         evidence: "verified",
         summary: "Standalone launcher building hardware-tuned llama-server flags for default (E4B Vulkan), uhd620-cpu (E2B CPU), and uhd620-vulkan (E2B 8 layers), probing Vulkan devices before os.execve.",
         files: ["scripts/run_model.py:11-73"],
@@ -197,7 +197,7 @@ window.ATLAS_C4 = {
       },
       {
         id: "comp_settings", kind: "component", label: "settings.py & terminal.py", tech: "save_settings · apply_agent_settings · use_color",
-        x: 270, y: 255, w: 205, h: 70,
+        x: 270, y: 255, w: 205, h: 82,
         evidence: "verified",
         summary: "Atomic JSON settings I/O and terminal capability probes (TTY, NO_COLOR, COLORTERM truecolor, COLORFGBG light background).",
         files: ["simple_agent/settings.py:12-66", "simple_agent/tui/terminal.py:7-30"],
@@ -221,8 +221,8 @@ window.ATLAS_C4 = {
       { from: "comp_app", to: "comp_session", label: "with conversation_turn(agent.messages):", evidence: "verified" },
       { from: "comp_app", to: "comp_commands", label: "parse_slash_command() & pet picker", evidence: "verified" },
       { from: "comp_agent", to: "comp_tools", label: "tools=list(DEFAULT_TOOLS)", evidence: "verified" },
-      { from: "comp_app", to: "comp_settings", label: "apply_agent_settings() / save_settings()", evidence: "verified" },
-      { from: "comp_plain", to: "comp_transcript", label: "Transcript(write_rows, ...)", evidence: "verified" }
+      { from: "comp_app", to: "comp_settings", via: [[14, 69], [14, 237], [372.5, 237]], label: "apply_agent_settings() / save_settings()", evidence: "verified" },
+      { from: "comp_plain", to: "comp_transcript", via: [[607.5, 237], [490, 237], [490, 126], [372.5, 126]], label: "Transcript(write_rows, ...)", evidence: "verified" }
     ]
   },
 
@@ -287,7 +287,7 @@ window.ATLAS_C4 = {
     ],
     edges: [
       { from: "cls_agent_tui", to: "cls_transcript_ctrl", label: "self._history.rows.extend(lines) + app.invalidate()", evidence: "verified" },
-      { from: "cls_agent_tui", to: "cls_transcript", label: "self.transcript = Transcript(self._emit, self._width)", evidence: "verified" },
+      { from: "cls_agent_tui", to: "cls_transcript", via: [[142.5, 14], [672.5, 14]], label: "self.transcript = Transcript(self._emit, self._width)", evidence: "verified" },
       { from: "cls_agent_tui", to: "fn_conv_turn", label: "Wraps await agent.invoke_async(prompt)", evidence: "verified" },
       { from: "cls_transcript", to: "cls_streamcell", label: "push(chunk) -> emit(); tail() -> live pane", evidence: "verified" },
       { from: "cls_transcript_ctrl", to: "cls_transcript", label: "Calls _tail_rows() during create_content()", evidence: "verified" }
