@@ -103,15 +103,16 @@ interface. Stop the server with Ctrl-C in its terminal. Stop other inference wor
 
 Use `/clear` to start a new conversation and clear the full-screen transcript.
 
-Pet animations are off by default. Open `/pet` and press `a` to toggle them.
-The choice applies to both the header and the picker and persists across
-launches. Pets without an animation loop keep their static pose.
-
 In the full-screen TUI, open `/settings` to edit the agent name and system
-prompt. Use Tab to switch fields, Enter for a newline in the prompt, Ctrl-S to
-save, or Esc to cancel. An empty system prompt disables it. Saved settings apply
-to the next response and persist across launches, including one-shot and piped
-use. Saving keeps the current conversation.
+prompt or toggle **Animate pets**. Use Tab to switch fields, Space to toggle
+the checkbox, Ctrl-S to save, or Esc to cancel. In the prompt field, Enter
+inserts a newline and an empty prompt disables it. Agent settings apply to the
+next response, including one-shot and piped use. Saving keeps the current
+conversation.
+
+Pet animations are off by default. The setting applies to both the header and
+the picker and persists across launches. Pets without an animation loop keep
+their static pose.
 
 ### Model reasoning
 

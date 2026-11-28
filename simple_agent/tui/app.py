@@ -132,6 +132,7 @@ class AgentTui:
         self._in_pager = False
         self._pet_picker_index: int | None = None
         self._editing_settings = False
+        self._draft_pet_animations = self._pet_animations_enabled
         self._settings_error = ""
         self._copy_status = ""
         self._copy_task: asyncio.Task | None = None
@@ -335,14 +336,7 @@ class AgentTui:
         self._picker_frame = 0
         self._picker_started = time.monotonic()
 
-    def _toggle_pet_animations(self) -> None:
-        enabled = not self._pet_animations_enabled
-        try:
-            self.preferences.set_pet_animations(enabled)
-        except OSError as error:
-            self.transcript.error(f"Could not save pet animation preference: {error}")
-            return
-
+    def _apply_pet_animations(self, enabled: bool) -> None:
         self._pet_animations_enabled = enabled
         if enabled:
             self._start_pet_animation()
@@ -351,7 +345,6 @@ class AgentTui:
                 self._pet_animation_task.cancel()
                 self._pet_animation_task = None
             self._header_frame = self._picker_frame = 0
-            self._refresh_header()
 
     def _select_pet(self, name: str) -> None:
         try:
@@ -368,7 +361,7 @@ class AgentTui:
         self._refresh_header()
         self.transcript.info(f"Selected pet: {canonical}.")
 
-    # Agent settings
+    # Settings
 
     def _open_settings(self) -> None:
         self._clear_selection()
@@ -376,6 +369,7 @@ class AgentTui:
         name, prompt = details.name, details.system_prompt
         self._name_buffer.reset(Document(name, len(name)))
         self._system_prompt_buffer.reset(Document(prompt))
+        self._draft_pet_animations = self._pet_animations_enabled
         self._settings_error = ""
         self._editing_settings = True
         self.app.layout.focus(self._name_field)
@@ -384,9 +378,17 @@ class AgentTui:
         self._editing_settings = False
         self.app.layout.focus(self._composer)
 
-    def _save_agent_settings(self) -> None:
+    def _save_settings(self) -> None:
+        name, prompt = self._name_buffer.text, self._system_prompt_buffer.text
+        details = self.conversation.details()
+        animations = (
+            self._draft_pet_animations if self._draft_pet_animations != self._pet_animations_enabled else None
+        )
         try:
-            self.conversation.update_preferences(self._name_buffer.text, self._system_prompt_buffer.text)
+            if (name, prompt) != (details.name, details.system_prompt):
+                self.conversation.update_preferences(name, prompt, pet_animations=animations)
+            elif animations is not None:
+                self.preferences.set_pet_animations(animations)
         except ValueError as error:
             self._settings_error = str(error)
             self.app.layout.focus(self._name_field)
@@ -394,9 +396,16 @@ class AgentTui:
         except OSError as error:
             self._settings_error = f"Could not save settings: {error.strerror or error}"
             return
+        if animations is not None:
+            self._apply_pet_animations(animations)
         self._close_settings()
         self._refresh_header()
-        self.transcript.info("Agent settings saved.")
+        self.transcript.info("Settings saved.")
+
+    def _animation_setting_text(self) -> str:
+        marker = "›" if self.app.layout.has_focus(self._animation_field) else " "
+        checked = "x" if self._draft_pet_animations else " "
+        return f"{marker} [{checked}] Animate pets"
 
     def _header_rows(self) -> list[str]:
         if self._header_frame not in self._header_frames:
@@ -475,11 +484,15 @@ class AgentTui:
             wrap_lines=True,
             dont_extend_height=True,
         )
+        self._animation_field = Window(
+            FormattedTextControl(self._animation_setting_text, focusable=True), height=1,
+        )
         settings = HSplit([
             Window(FormattedTextControl("Agent name"), height=1),
             self._name_field,
             Window(FormattedTextControl("System prompt"), height=1),
             self._system_prompt_field,
+            self._animation_field,
             ConditionalContainer(
                 Window(FormattedTextControl(lambda: self._settings_error), height=1),
                 Condition(lambda: bool(self._settings_error)),
@@ -633,9 +646,10 @@ class AgentTui:
                 hints = ["drag select", "↑/↓ scroll", "PgUp/PgDn page", "Home/End jump", "q/esc back"]
         elif self._editing_settings:
             hints = ["tab switch field", "⌃S save", "esc cancel"]
+            if self.app.layout.has_focus(self._animation_field):
+                hints.insert(1, "space toggle")
         elif self._pet_picker_index is not None:
-            state = "on" if self._pet_animations_enabled else "off"
-            hints = ["↑/↓ choose", "⏎ select", f"a toggle animation ({state})", "esc cancel"]
+            hints = ["↑/↓ choose", "⏎ select", "esc cancel"]
         elif self.running:
             hints = ["drag select", "esc interrupt", "⌃T transcript", "⌃C interrupt"]
         elif matching_commands(self.buffer.text):
@@ -729,6 +743,7 @@ class AgentTui:
         in_picker = ~in_pager & Condition(lambda: self._pet_picker_index is not None)
         in_settings = ~in_pager & Condition(lambda: self._editing_settings)
         in_name = in_settings & Condition(lambda: self.app.layout.has_focus(self._name_field))
+        in_animation = in_settings & Condition(lambda: self.app.layout.has_focus(self._animation_field))
         in_composer = ~in_pager & ~in_picker & ~in_settings
 
         @bindings.add("c-t", filter=~in_settings & ~in_picker)
@@ -824,16 +839,23 @@ class AgentTui:
         @bindings.add("tab", filter=in_settings)
         @bindings.add("s-tab", filter=in_settings)
         def switch_field(event):
-            field = self._system_prompt_field if in_name() else self._name_field
-            self.app.layout.focus(field)
+            fields = (self._name_field, self._system_prompt_field, self._animation_field)
+            index = fields.index(self.app.layout.current_window)
+            step = -1 if event.key_sequence[-1].key == Keys.BackTab else 1
+            self.app.layout.focus(fields[(index + step) % len(fields)])
 
         @bindings.add("enter", filter=in_name)
         def focus_system_prompt(event):
             self.app.layout.focus(self._system_prompt_field)
 
+        @bindings.add(" ", filter=in_animation)
+        @bindings.add("enter", filter=in_animation)
+        def toggle_animation_setting(event):
+            self._draft_pet_animations = not self._draft_pet_animations
+
         @bindings.add("c-s", filter=in_settings)
         def save_settings_editor(event):
-            self._save_agent_settings()
+            self._save_settings()
 
         @bindings.add("escape", eager=True, filter=in_settings)
         def cancel_settings_editor(event):
@@ -851,10 +873,6 @@ class AgentTui:
         @bindings.add("tab", filter=in_picker)
         def picker_next(event):
             self._move_pet_picker(1)
-
-        @bindings.add("a", filter=in_picker)
-        def picker_toggle_animation(event):
-            self._toggle_pet_animations()
 
         @bindings.add("enter", filter=in_picker)
         def picker_select(event):

@@ -105,8 +105,8 @@ class Conversation:
         self._backend.set_reasoning(enabled)
         self._reasoning_enabled = enabled
 
-    def update_preferences(self, name: str, prompt: str) -> None:
-        self._backend.apply(self._preferences.save_agent(name, prompt))
+    def update_preferences(self, name: str, prompt: str, *, pet_animations: bool | None = None) -> None:
+        self._backend.apply(self._preferences.save_agent(name, prompt, pet_animations=pet_animations))
 
     def details(self) -> SessionDetails:
         return self._backend.details()

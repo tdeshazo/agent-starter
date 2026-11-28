@@ -10,7 +10,7 @@ COMMANDS = {
     "/exit": "exit the agent",
     "/pet": f"choose a companion pet ({len(PET_NAMES)} available)",
     "/reasoning": "show reasoning status or set it on or off",
-    "/settings": "edit the agent name and system prompt",
+    "/settings": "edit the agent name, system prompt, and pet animation",
     "/tools": "list the registered tools",
     "/status": "show the active provider and model ID",
 }

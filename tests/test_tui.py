@@ -750,7 +750,7 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
                 app = asyncio.create_task(tui.run_async())
                 try:
                     terminal.send_text(
-                        "/settings\r\x01\x0bGuide\t\x01\x0bFirst line\rSecond line\x13"
+                        "/settings\r\x01\x0bGuide\t\x01\x0bFirst line\rSecond line\t \x13"
                         "/settings\r\x01\x0bDiscard this\x03"
                         "First question\r"
                     )
@@ -772,7 +772,10 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
 
             self.assertEqual(
                 json.loads(config.read_text(encoding="utf-8")),
-                {"pet": "cat", "agent_name": "Guide", "system_prompt": "First line\nSecond line"},
+                {
+                    "pet": "cat", "agent_name": "Guide", "system_prompt": "First line\nSecond line",
+                    "pet_animations": True,
+                },
             )
             header = "\n".join(tui._history.rows[:tui._header_len])
             self.assertIn("Guide", header)
@@ -871,14 +874,15 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(picker_labels(tui), [ascii_label, wide_label])
             self.assertFalse(tui._picker_art_fits)
 
-    async def test_picker_toggles_idle_pet_animation_and_saves_the_preference(self):
+    async def test_settings_save_or_cancel_pet_animation_changes(self):
         agent = SimpleNamespace(messages=[], invoke_async=mock.AsyncMock())
         output = Vt100_Output(io.StringIO(), lambda: Size(rows=32, columns=80))
 
-        def displayed_rows(window):
+        def displayed_rows(window, rows=None):
             info = window.render_info
             return tuple(
-                fragment_list_to_text(info.ui_content.get_line(row)) for row in info.displayed_lines
+                fragment_list_to_text(info.ui_content.get_line(row))
+                for row in (info.displayed_lines if rows is None else rows)
             )
 
         async def wait_until(predicate):
@@ -897,22 +901,38 @@ class AgentTuiTests(unittest.IsolatedAsyncioTestCase):
             try:
                 terminal.send_text("/pet\r")
                 await wait_until(lambda: tui._picker_window.render_info is not None)
-                static_header = displayed_rows(tui._history_window)
+                static_header = displayed_rows(tui._history_window, range(tui._header_len))
                 static_preview = displayed_rows(tui._picker_window)
                 self.assertIsNone(tui._pet_animation_task)
+                terminal.send_text("\x1b")
+                await wait_until(lambda: tui._pet_picker_index is None)
 
-                terminal.send_text("a")
+                terminal.send_text("/settings\r\t\t ")
                 await wait_until(
-                    lambda: displayed_rows(tui._history_window) != static_header
+                    lambda: tui._animation_field.render_info is not None
+                    and "› [x] Animate pets" in displayed_rows(tui._animation_field)
+                )
+                self.assertEqual(json.loads(config.read_text()), settings)
+                self.assertIsNone(tui._pet_animation_task)
+                terminal.send_text("\x1b")
+                await wait_until(lambda: not tui._editing_settings)
+
+                terminal.send_text("/settings\r\x1b[Z \x13/pet\r")
+                await wait_until(
+                    lambda: tui._pet_picker_index is not None
+                    and displayed_rows(tui._history_window, range(tui._header_len)) != static_header
                     and displayed_rows(tui._picker_window) != static_preview
                 )
                 self.assertEqual(json.loads(config.read_text()), {**settings, "pet_animations": True})
                 self.assertTrue(open_preferences(config).pet_animations_enabled())
 
-                terminal.send_text("a")
+                terminal.send_text("\x1b")
+                await wait_until(lambda: tui._pet_picker_index is None)
+                terminal.send_text("/settings\r\t\t \x13/pet\r")
                 await wait_until(
-                    lambda: tui._pet_animation_task is None
-                    and displayed_rows(tui._history_window) == static_header
+                    lambda: tui._pet_picker_index is not None
+                    and tui._pet_animation_task is None
+                    and displayed_rows(tui._history_window, range(tui._header_len)) == static_header
                     and displayed_rows(tui._picker_window) == static_preview
                 )
                 self.assertEqual(json.loads(config.read_text()), {**settings, "pet_animations": False})

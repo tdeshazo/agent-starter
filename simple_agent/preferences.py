@@ -71,14 +71,17 @@ class UserPreferences:
     def agent(self) -> AgentPreferences:
         return AgentPreferences.from_settings(self._load())
 
-    def save_agent(self, name: str, prompt: str) -> AgentPreferences:
+    def save_agent(self, name: str, prompt: str, *, pet_animations: bool | None = None) -> AgentPreferences:
         normalized = normalize_agent_name(name)
         if normalized is None:
             raise ValueError("Enter a name on one line.")
         if not isinstance(prompt, str):
             raise ValueError("Enter the system prompt as text.")
         preferences = AgentPreferences(normalized, prompt)
-        self._save(preferences.overrides())
+        updates: dict[str, str | bool] = dict(preferences.overrides())
+        if pet_animations is not None:
+            updates["pet_animations"] = pet_animations
+        self._save(updates)
         return preferences
 
     def pet(self) -> str:
